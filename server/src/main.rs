@@ -451,6 +451,17 @@ pub fn app(db: Db) -> Router {
 
 #[tokio::main]
 async fn main() {
+    if matches!(std::env::args().nth(1).as_deref(), Some("-h" | "--help")) {
+        println!("Alarm and timer sync service
+
+Usage: ccez-clock-server [-h | --help]
+  No arguments     Start the server normally managed by launchd.
+  CCEZ_CLOCK_DB    Database path (default ~/.ccez-clock/clock.sqlite)
+  CCEZ_CLOCK_PORT  Loopback port (default 8799)
+
+Run bun scripts/clock.ts --help in the Clock checkout for alarm and timer commands.");
+        return;
+    }
     let path = std::env::var("CCEZ_CLOCK_DB").unwrap_or_else(|_| {
         let dir = format!("{}/.ccez-clock", std::env::var("HOME").unwrap_or_default());
         let _ = std::fs::create_dir_all(&dir);
