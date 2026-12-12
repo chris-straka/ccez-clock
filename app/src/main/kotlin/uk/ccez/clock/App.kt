@@ -24,11 +24,17 @@ class App : Application() {
     val safe: Context by lazy { createDeviceProtectedStorageContext() }
     private val dir by lazy { File(safe.filesDir, "clock").also { it.mkdirs() } }
 
-    val log by lazy { ClockLog(dir) }
+    val log by lazy {
+        ClockLog(dir) { message ->
+            android.os.Handler(mainLooper).post {
+                android.widget.Toast.makeText(applicationContext, message, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val settings by lazy { ClockSettings(dir, log) }
     val alarms by lazy { AlarmStore(dir, log).also { s -> s.onChange = { why -> alarmsChanged(why) } } }
     val timer by lazy { TimerStore(dir, log).also { s -> s.onChange = { why -> timerChanged(why) } } }
-    val stopwatch by lazy { StopwatchStore(dir) }
+    val stopwatch by lazy { StopwatchStore(dir, log) }
 
     val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e ->

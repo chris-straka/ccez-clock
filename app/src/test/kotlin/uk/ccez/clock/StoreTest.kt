@@ -17,6 +17,37 @@ class StoreTest {
     private val log = ClockLog(dir)
     private fun store() = AlarmStore(dir, log)
 
+    @Test fun failedSaveStillSchedulesAndTheNextEditRetries() {
+        val warnings = mutableListOf<String>()
+        val alarms = AlarmStore(dir, ClockLog(dir) { warnings += it })
+        val path = File(dir, "alarms.json")
+        check(path.mkdir())
+        var scheduled = 0
+        alarms.onChange = { scheduled++ }
+        val a = alarms.put(Alarm("matin", 7, 30))
+        assertEquals(1, warnings.size)
+        assertEquals(1, scheduled)
+        assertEquals(a, alarms.get("matin"))
+        check(path.delete())
+        val next = alarms.put(a.copy(hour = 8))
+        assertEquals(next, store().get("matin"))
+    }
+
+    @Test fun damagedAlarmFileIsKeptBeforeAnyReplacement() {
+        val path = File(dir, "alarms.json")
+        path.writeText("{")
+        val alarms = store()
+        alarms.put(Alarm("matin", 7, 30))
+        assertEquals("{", dir.listFiles()!!.single { it.name.startsWith("alarms-recovery-") }.readText())
+        assertEquals(7, store().get("matin")!!.hour)
+    }
+
+    @Test fun aBrokenRowDoesNotHideLaterAlarms() {
+        val list = org.json.JSONArray().put("bad").put(Alarm("reveil", 6, 30).toJson())
+        File(dir, "alarms.json").writeText(JSONObject().put("alarms", list).toString())
+        assertEquals(6, store().get("reveil")!!.hour)
+    }
+
     @After fun cleanUp() {
         dir.deleteRecursively()
     }

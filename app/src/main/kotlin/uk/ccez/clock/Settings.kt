@@ -9,7 +9,27 @@ import org.json.JSONObject
  * The clock's log, for agents (`clock.ts log`): one JSON line per event,
  * with context (which alarm, when it was due, when it rang, how it ended).
  */
-class ClockLog(dir: File) {
+class ClockLog(dir: File, private val warn: (String) -> Unit = {}) {
+    private val warned = mutableSetOf<File>()
+
+    /** Never let a disk failure interrupt alarm scheduling or dismissal. */
+    @Synchronized fun save(file: File, text: String) {
+        try {
+            writeSafely(file, text)
+            warned.remove(file)
+        } catch (e: Exception) {
+            if (warned.add(file)) {
+                log("warn", "save-failed", "file" to file.name, "cause" to e.javaClass.simpleName)
+                warn("Clock couldn’t save changes. They may be lost after a restart.")
+            }
+        }
+    }
+
+    fun damaged(file: File) {
+        log("warn", "unreadable", "file" to file.name)
+        warn("Clock couldn’t load all saved data. Check your alarms and timers.")
+    }
+
     private val file = File(dir, "log.jsonl").also { it.parentFile?.mkdirs() }
     private val lock = Any()
 
@@ -38,12 +58,7 @@ class ClockLog(dir: File) {
 /** Written whole or not at all. */
 internal fun writeSafely(file: File, text: String) {
     file.parentFile?.mkdirs()
-    val tmp = File(file.parentFile, file.name + ".tmp")
-    tmp.writeText(text)
-    if (!tmp.renameTo(file)) {
-        file.writeText(text)
-        tmp.delete()
-    }
+    file.replaceText(text)
 }
 
 /**
@@ -159,7 +174,7 @@ class ClockSettings(dir: File, private val log: ClockLog) {
             save()
         }
         version.value += 1
-        log.log("info", "setting", "key" to key, "value" to v.toString())
+        log.log("info", "setting", "key" to key)
         return if (v is String) JSONObject.quote(v) else v.toString()
     }
 
@@ -194,7 +209,7 @@ class ClockSettings(dir: File, private val log: ClockLog) {
     @Synchronized private fun save() {
         val o = JSONObject().put(FORMAT, FORMAT_NOW)
         for (d in SettingDefs.ALL) values[d.key]?.let { o.put(d.key, it) }
-        writeSafely(file, o.toString(2))
+        log.save(file, o.toString(2))
     }
 
     companion object {

@@ -28,6 +28,8 @@ class AlarmStore(dir: File, private val log: ClockLog) {
 
     @Volatile var onChange: (String) -> Unit = {}
 
+    private var preserveBeforeSaving = false
+
     init { load() }
 
     @Synchronized fun get(id: String): Alarm? = all[id]?.takeIf { !it.deleted }
@@ -225,16 +227,25 @@ class AlarmStore(dir: File, private val log: ClockLog) {
     }
 
     @Synchronized private fun load() {
-        val text = runCatching { file.readText() }.getOrNull()
-        if (text != null) {
-            runCatching {
-                val o = JSONObject(text)
-                val a = o.optJSONArray("alarms") ?: JSONArray()
-                for (i in 0 until a.length()) runCatching { Alarm.parse(a.getJSONObject(i)) }.onSuccess { all[it.id] = it }
+        if (file.exists()) {
+            try {
+                val o = JSONObject(file.readText())
+                val a = o.getJSONArray("alarms")
+                for (i in 0 until a.length()) {
+                    try {
+                        val alarm = Alarm.parse(a.getJSONObject(i))
+                        all[alarm.id] = alarm
+                    } catch (_: Exception) {
+                        preserveBeforeSaving = true
+                    }
+                }
                 o.optJSONObject("snoozes")?.let { s -> for (k in s.keys()) snoozes[k] = s.getLong(k) }
                 o.optJSONObject("missed")?.let { s -> for (k in s.keys()) missed[k] = s.getInt(k) }
                 o.optJSONArray("dirty")?.let { d -> for (i in 0 until d.length()) dirty += d.getString(i) }
-            }.onFailure { log.log("error", "alarms-bad-file", "error" to it.toString()) }
+            } catch (_: Exception) {
+                preserveBeforeSaving = true
+            }
+            if (preserveBeforeSaving) log.damaged(file)
         }
         publish()
     }
@@ -245,7 +256,20 @@ class AlarmStore(dir: File, private val log: ClockLog) {
             .put("snoozes", JSONObject(snoozes as Map<*, *>))
             .put("missed", JSONObject(missed as Map<*, *>))
             .put("dirty", JSONArray(dirty.toList()))
-        writeSafely(file, o.toString(2))
+        if (preserveBeforeSaving) {
+            // A damaged file may still contain alarms not represented in memory.
+            // Never replace it unless an exact recovery copy was made first.
+            try {
+                val backup = File(file.parentFile, "alarms-recovery-${java.util.UUID.randomUUID()}.json")
+                java.nio.file.Files.copy(file.toPath(), backup.toPath())
+                preserveBeforeSaving = false
+            } catch (_: Exception) {
+                log.damaged(file)
+                publish()
+                return
+            }
+        }
+        log.save(file, o.toString(2))
         publish()
     }
 }
@@ -311,10 +335,10 @@ class TimerStore(dir: File, private val log: ClockLog) {
         }
     }
 
-    private fun save() = writeSafely(file, JSONObject().put("timer", _state.value.toJson()).put("dirty", dirty).toString())
+    private fun save() = log.save(file, JSONObject().put("timer", _state.value.toJson()).put("dirty", dirty).toString())
 }
 
-class StopwatchStore(dir: File) {
+class StopwatchStore(dir: File, private val log: ClockLog = ClockLog(dir)) {
     private val file = File(dir, "stopwatch.json")
     private val _state = MutableStateFlow(StopwatchState())
     val state: StateFlow<StopwatchState> = _state
@@ -323,6 +347,6 @@ class StopwatchStore(dir: File) {
 
     fun update(f: (StopwatchState) -> StopwatchState) = synchronized(this) {
         _state.value = f(_state.value)
-        writeSafely(file, _state.value.toJson().toString())
+        log.save(file, _state.value.toJson().toString())
     }
 }

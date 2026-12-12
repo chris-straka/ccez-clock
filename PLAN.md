@@ -204,6 +204,10 @@ ringtones, Samsung's look.
 
 ## Status
 
+Atomic saves leave the previous file intact on failure. Scheduling and dismissal
+continue in memory with a storage warning. Preserve a damaged alarm file before replacing it.
+
+
 2026-11-14: released v0.1.35 (APK 1,244 KB), fixing a review of v0.1.29
 (also 1,244 KB, released untested on a device): "Snoozed until" lines
 never went away (now they follow the alarms, and a stale Dismiss can't
