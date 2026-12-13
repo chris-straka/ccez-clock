@@ -144,7 +144,7 @@ checks and the phone's own settings.
   the phone starts its cursor over and sends every alarm again; in that
   answer the server's copy wins only where it's newer (the new file may
   be an older copy).
-- CLI: `bun scripts/clock.ts list|add|edit|delete|enable|disable|timer|phone`
+- CLI: `clock list|add|edit|delete|enable|disable|timer|phone`
   over HTTP (server from `CLOCK_SERVER`, `~/.config/ccez-clock/server`, or
   z's address). `add 07:30 weekdays --label Gym`, `add +20`, `timer 25m`.
   "+N" is worked out on the phone's wall clock from the UTC offset it
@@ -203,6 +203,11 @@ World clock, bedtime, multiple timers, alarm sound downloads or custom
 ringtones, Samsung's look.
 
 ## Status
+
+The Rust CLI in `cli/` owns alarm and timer commands, HTTP, adb and backups.
+The Bun entry point remains compatible. Compared with the previous CLI
+against a temporary clock server and a silent emulator with sync disabled.
+No change to the phone app or running server.
 
 Atomic saves leave the previous file intact on failure. Scheduling and dismissal
 continue in memory with a storage warning. Preserve a damaged alarm file before replacing it.

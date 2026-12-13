@@ -1,0 +1,28 @@
+[package]
+name = "ccez-clock-cli"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "clock_core"
+
+[[bin]]
+name = "clock"
+path = "src/main.rs"
+required-features = ["client"]
+
+[features]
+default = ["client"]
+client = ["dep:base64", "dep:tempfile", "dep:getrandom", "dep:ureq", "dep:wait-timeout"]
+
+[dependencies]
+anyhow = "1"
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = { version = "0.22", optional = true }
+getrandom = { version = "0.4", features = ["std"], optional = true }
+tempfile = { version = "3", optional = true }
+ureq = { version = "3", optional = true }
+wait-timeout = { version = "0.2", optional = true }

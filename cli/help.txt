@@ -1,0 +1,23 @@
+Clock manages alarms and the timer. The phone picks up server changes on
+its next sync. Always check list and phone before making a change.
+
+  clock list [--json]
+  clock add <HH:MM|+minutes> [days] [--label X] [--sound S] [--no-vibrate]
+            [--snooze 1..60] [--off]
+  clock edit <id> [HH:MM|+minutes] [days] [--label X] [--on|--off] ...
+  clock delete|enable|disable <id>
+  clock timer [5m|1h30m|90|pause|resume|cancel|add|status]
+  clock phone [--json]
+
+Use once, daily, weekdays, weekends, mon,wed,fri or mon-fri for days.
+Use CLOCK_SERVER or ~/.config/ccez-clock/server for the server URL.
+If needed, set CLOCK_TOKEN or use ~/.config/ccez-clock/token.
+
+Use CLOCK_SERIAL or connect just one device for adb. Use --adb to send
+the alarm and timer commands directly to that device.
+
+  clock status|schema|dump|get [key]|set <key> <value>|log [n]|sync|next
+  clock ring <id|timer>|dismiss|snooze|ringing|backup [file]|restore [file]
+  clock setup                Request alarm permissions through adb
+  clock token [value]        Set or clear the device's server token
+  clock update               Ask the device to check for an update
