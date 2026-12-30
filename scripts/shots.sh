@@ -32,7 +32,7 @@ A shell am force-stop uk.ccez.clock
 A shell input keyevent KEYCODE_WAKEUP
 A shell wm dismiss-keyguard 2>/dev/null || true
 clock set sync.server '""' >/dev/null
-for id in $(clock list --adb | python3 -c 'import json,sys;[print(a["id"]) for a in json.load(sys.stdin)]'); do clock delete "$id" --adb >/dev/null; done
+for id in $(clock list --adb | scripts/inspect-emulator ids); do clock delete "$id" --adb >/dev/null; done
 clock timer cancel --adb >/dev/null
 clock add 06:45 weekdays --label Gym --adb >/dev/null
 clock add 08:30 weekends --adb >/dev/null
@@ -49,7 +49,7 @@ series() {
   open timer; shot "timer$s"
   clock timer 25m --adb >/dev/null; sleep 4; shot "timer-running$s"; clock timer cancel --adb >/dev/null
   local id
-  id="$(clock list --adb | python3 -c 'import json,sys;print([a for a in json.load(sys.stdin) if a["label"]=="Gym"][0]["id"])')"
+  id="$(clock list --adb | scripts/inspect-emulator id Gym)"
   A shell input keyevent KEYCODE_SLEEP; sleep 2
   clock ring "$id" >/dev/null; sleep 4; shot "ring$s"
   clock dismiss >/dev/null; sleep 1

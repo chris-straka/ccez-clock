@@ -45,5 +45,6 @@ fi
 tailscale serve --bg --https="$HTTPS" "http://127.0.0.1:$PORT" >/dev/null
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf "http://127.0.0.1:$PORT/health" >/dev/null && break; sleep 0.5; done
 curl -sf "http://127.0.0.1:$PORT/health" >/dev/null || { echo "server didn't come up: $HOME/.ccez-clock/server.log" >&2; exit 1; }
-HOST="$(tailscale status --self --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
+HOST="$(tailscale status --self --json | /usr/bin/plutil -extract Self.DNSName raw -expect string -o - -)"
+HOST="${HOST%.}"
 echo "clock server up: https://$HOST:$HTTPS (tailnet only)"

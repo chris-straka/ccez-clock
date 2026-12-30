@@ -204,6 +204,8 @@ ringtones, Samsung's look.
 
 ## Status
 
+The emulator scripts use the Rust CLI example for alarm JSON and instrumentation reports. Check the parser with `cargo test --manifest-path cli/Cargo.toml --example emulator`.
+
 The Rust CLI in `cli/` owns alarm and timer commands, HTTP, adb and backups.
 The Bun entry point remains compatible. Compared with the previous CLI
 against a temporary clock server and a silent emulator with sync disabled.

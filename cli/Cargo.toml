@@ -26,3 +26,6 @@ getrandom = { version = "0.4", features = ["std"], optional = true }
 tempfile = { version = "3", optional = true }
 ureq = { version = "3", optional = true }
 wait-timeout = { version = "0.2", optional = true }
+
+[dev-dependencies]
+roxmltree = "0.21"

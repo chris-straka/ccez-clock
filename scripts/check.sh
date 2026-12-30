@@ -15,13 +15,7 @@ adb -s "$SERIAL" shell settings put global hide_error_dialogs 1
 # A release build signs differently: out first, or the test install fails.
 adb -s "$SERIAL" uninstall uk.ccez.clock >/dev/null 2>&1 || true
 ./gradlew --console=plain -q :app:connectedDebugAndroidTest
-python3 - <<'PY'
-import glob, re, sys
-s = open(glob.glob("app/build/outputs/androidTest-results/connected/debug/*.xml")[0]).read()
-n, f = map(int, re.search(r'tests="(\d+)" failures="(\d+)"', s).groups())
-print(f"instrumented tests: {n}, failures: {f}")
-sys.exit(0 if n > 0 and f == 0 else 1)
-PY
+scripts/inspect-emulator suite app/build/outputs/androidTest-results/connected/debug/*.xml
 CLOCK_SERIAL="$SERIAL" scripts/build.sh
 CLOCK_SERIAL="$SERIAL" scripts/shots.sh
 echo "all gates passed"

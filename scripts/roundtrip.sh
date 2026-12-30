@@ -47,7 +47,7 @@ A shell am start -n uk.ccez.clock/.MainActivity --es tab alarm >/dev/null; sleep
 tap add; sleep 1; tap label; A shell input text "PhoneMade$RUN"; A shell input keyevent KEYCODE_BACK; tap save
 id=""
 for _ in $(seq 1 30); do
-  id="$(clock list --json | python3 -c 'import json,sys;print(next((a["id"] for a in json.load(sys.stdin) if a["label"]=="PhoneMade'$RUN'"), ""))')"
+  id="$(clock list --json | scripts/inspect-emulator find "PhoneMade$RUN")"
   [ -n "$id" ] && break
   sleep 1
 done
@@ -77,7 +77,7 @@ echo "3. dismiss on the phone → CLI"
 tap dismiss
 off=""
 for _ in $(seq 1 30); do
-  clock list --json | python3 -c 'import json,sys;a=next(a for a in json.load(sys.stdin) if a["label"]=="FromTheMac'$RUN'");sys.exit(0 if not a["enabled"] else 1)' && { off=1; break; }
+  clock list --json | scripts/inspect-emulator off "FromTheMac$RUN" 2>/dev/null && { off=1; break; }
   sleep 1
 done
 [ -n "$off" ] || { echo "the CLI doesn't see it off" >&2; exit 1; }
